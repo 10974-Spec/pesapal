@@ -3,11 +3,11 @@ import fc from 'fast-check';
 import { matchRows, normalizeReference, referenceSimilarity, ageBucket, parseAmountMinor, parseDateStrict } from '../../src/domain/matching.js';
 import { parsePayoutCsv, parseBankCsv } from '../../src/domain/csv.js';
 import { documentChecklist } from '../../src/domain/checklist.js';
-const cfg={feeToleranceMinor:200, dateWindowDays:3, confidenceThreshold:0.6};
+const cfg={feeToleranceMinor:20000, dateWindowDays:3, confidenceThreshold:0.6};
 describe('matching', ()=>{
   it('exact match found', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:1000000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.matches).toHaveLength(1); expect(r.matches[0]!.confidence).toBe(1); expect(r.matches[0]!.method).toBe('exact'); });
-  it('fee difference within tolerance matches with lower confidence', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:999900,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.matches).toHaveLength(1); expect(r.matches[0]!.method).toBe('fuzzy'); expect(r.matches[0]!.confidence).toBeLessThan(1); });
-  it('fee difference beyond tolerance is FEE_DIFFERENCE', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:999500,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('FEE_DIFFERENCE'); });
+  it('fee difference within tolerance matches with lower confidence', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:990000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.matches).toHaveLength(1); expect(r.matches[0]!.method).toBe('fuzzy'); expect(r.matches[0]!.confidence).toBeLessThan(1); });
+  it('fee difference beyond tolerance is FEE_DIFFERENCE', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:975000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('FEE_DIFFERENCE'); });
   it('missing bank row becomes MISSING_IN_BANK', ()=>{ const r=matchRows([{reference:'PSP-9',amountMinor:100000,paidOn:'2026-12-01'}],[],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('MISSING_IN_BANK'); });
   it('duplicate payout reference flagged', ()=>{ const p={reference:'PSP-1',amountMinor:100000,paidOn:'2026-12-01'}; const r=matchRows([p,p],[{narration:'PSP-1',amountMinor:100000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.exceptions.some(e=>e.reasonCode==='DUPLICATE')).toBe(true); });
   it('timing: exact amount outside window', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:100000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:100000,postedOn:'2026-12-08'}],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('TIMING'); });

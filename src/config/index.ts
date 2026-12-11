@@ -6,7 +6,7 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().optional(),
   REDIS_URL: z.string().optional(),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
-  FEE_TOLERANCE_MINOR: z.coerce.number().int().min(0).default(200),
+  FEE_TOLERANCE_MINOR: z.coerce.number().int().min(0).default(20000),
   DATE_WINDOW_DAYS: z.coerce.number().int().min(0).default(3),
   CONFIDENCE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.6),
   MAX_ROWS: z.coerce.number().int().min(1).default(10000),

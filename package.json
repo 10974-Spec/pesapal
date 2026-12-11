@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "lint": "eslint src tests --ext .ts",
     "typecheck": "tsc --noEmit",
@@ -18,7 +20,7 @@
     "demo": "bash scripts/demo.sh",
     "seed": "tsx src/db/seed.ts",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "prepare": "husky || true"
+    "prepare": "husky"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.1",
@@ -40,6 +42,7 @@
     "@types/pg": "^8.11.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
+    "@vitest/coverage-v8": "^2.1.0",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^9.1.0",
     "fast-check": "^4.0.0",
@@ -48,7 +51,7 @@
     "prettier": "^3.3.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0",
-    "@vitest/coverage-v8": "^2.1.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^2.1.0"
   }
 }

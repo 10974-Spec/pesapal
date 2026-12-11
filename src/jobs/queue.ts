@@ -1,5 +1,5 @@
 import { Queue, Worker } from 'bullmq';
-import IORedis from 'ioredis';
+import { Redis as IORedis } from 'ioredis';
 import { createImportFromCsv } from '../modules/imports/service.js';
 import type { AppConfig } from '../config/index.js';
 // In-memory fallback when REDIS_URL is not set (default in this demo VM).
@@ -11,7 +11,7 @@ export function createReconcileQueue(cfg: AppConfig){
   const connection = new IORedis(cfg.REDIS_URL, { maxRetriesPerRequest: null });
   return new Queue('reconcile', { connection });
 }
-export async function enqueueReconcile(queue: Queue | null, payoutCsv: string, bankCsv: string, cfg: AppConfig){
+export async function enqueueReconcile(queue: Queue | null, payoutCsv: string, bankCsv: string){
   if(queue){ await queue.add('reconcile', { payoutCsv, bankCsv }); return; }
   enqueueLocal(()=>{ /* reconciliation is synchronous in createImportFromCsv for the in-memory path; kept for observability */ });
 }
