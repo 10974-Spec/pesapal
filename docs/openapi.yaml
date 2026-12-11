@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info: { title: Payout Reconciler API, version: 1.0.0, description: Unofficial demo API. Synthetic data only. }
+paths:
+  /health: { get: { summary: Liveness, responses: { '200': { description: OK } } } }
+  /ready: { get: { summary: Readiness, responses: { '200': { description: OK } } } }
+  /v1/imports:
+    post: { summary: Upload both CSV files, responses: { '202': { description: Accepted } } }
+    get: { summary: List imports, responses: { '200': { description: OK } } } }
+  /v1/imports/{id}: { get: { summary: Status and totals, responses: { '200': { description: OK } } } } }
+  /v1/imports/{id}/exceptions: { get: { summary: Unmatched payouts, responses: { '200': { description: OK } } } } }
+  /v1/exceptions/{id}/resolve: { post: { summary: Mark resolved, responses: { '200': { description: OK } } } } }
+  /v1/imports/{id}/dispute-pack.pdf: { get: { summary: Evidence PDF, responses: { '200': { description: PDF } } } }
+  /v1/digests/weekly: { get: { summary: Weekly digest summary, responses: { '200': { description: OK } } } } }

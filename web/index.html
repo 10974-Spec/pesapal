@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Payout Reconciler (demo)</title></head>
+<body><h1>Payout Reconciler</h1><p><strong>Unofficial demo — not affiliated with Pesapal. Synthetic data only.</strong></p>
+<form id="f"><label>Payout CSV <input type="file" name="payouts" required></label><br><label>Bank CSV <input type="file" name="bank" required></label><br><button>Reconcile</button></form>
+<pre id="out"></pre><script>
+document.getElementById('f').addEventListener('submit', async e=>{e.preventDefault(); const r=await fetch('/v1/imports',{method:'POST',body:new FormData(e.target)}); document.getElementById('out').textContent=JSON.stringify(await r.json(),null,2);});
+</script></body></html>
