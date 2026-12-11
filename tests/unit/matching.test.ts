@@ -1,0 +1,23 @@
+import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
+import { matchRows, normalizeReference, referenceSimilarity, ageBucket, parseAmountMinor, parseDateStrict } from '../../src/domain/matching.js';
+import { parsePayoutCsv, parseBankCsv } from '../../src/domain/csv.js';
+import { documentChecklist } from '../../src/domain/checklist.js';
+const cfg={feeToleranceMinor:20000, dateWindowDays:3, confidenceThreshold:0.6};
+describe('matching', ()=>{
+  it('exact match found', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:1000000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.matches).toHaveLength(1); expect(r.matches[0]!.confidence).toBe(1); expect(r.matches[0]!.method).toBe('exact'); });
+  it('fee difference within tolerance matches with lower confidence', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:990000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.matches).toHaveLength(1); expect(r.matches[0]!.method).toBe('fuzzy'); expect(r.matches[0]!.confidence).toBeLessThan(1); });
+  it('fee difference beyond tolerance is FEE_DIFFERENCE', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:1000000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:975000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('FEE_DIFFERENCE'); });
+  it('missing bank row becomes MISSING_IN_BANK', ()=>{ const r=matchRows([{reference:'PSP-9',amountMinor:100000,paidOn:'2026-12-01'}],[],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('MISSING_IN_BANK'); });
+  it('duplicate payout reference flagged', ()=>{ const p={reference:'PSP-1',amountMinor:100000,paidOn:'2026-12-01'}; const r=matchRows([p,p],[{narration:'PSP-1',amountMinor:100000,postedOn:'2026-12-01'}],cfg,'2026-12-11'); expect(r.exceptions.some(e=>e.reasonCode==='DUPLICATE')).toBe(true); });
+  it('timing: exact amount outside window', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:100000,paidOn:'2026-12-01'}],[{narration:'PSP-1',amountMinor:100000,postedOn:'2026-12-08'}],cfg,'2026-12-11'); expect(r.exceptions[0]!.reasonCode).toBe('TIMING'); });
+  it('confidence below threshold is possible, never matched', ()=>{ const r=matchRows([{reference:'PSP-1',amountMinor:100000,paidOn:'2026-12-01'}],[{narration:'PSP-1X',amountMinor:50000,postedOn:'2026-12-01'}],{...cfg,confidenceThreshold:0.99},'2026-12-11'); expect(r.matches).toHaveLength(0); });
+  it('aging buckets', ()=>{ expect(ageBucket(1)).toBe('1-2'); expect(ageBucket(2)).toBe('1-2'); expect(ageBucket(4)).toBe('3-5'); expect(ageBucket(9)).toBe('6+'); });
+  it('bad date format gives row-level error', ()=>{ const p=parsePayoutCsv('reference,amount,paid_on\nPSP-1,100.00,2026/12/01\n',10000); expect(p.errors).toHaveLength(1); expect(p.errors[0]!.field).toBe('paid_on'); const b=parseBankCsv('narration,amount,posted_on\nX,100.00,01-12-2026\n',10000); expect(b.errors).toHaveLength(1); });
+  it('checklist marks fee doc outstanding for FEE_DIFFERENCE', ()=>{ const c=documentChecklist(['FEE_DIFFERENCE']); expect(c.find(x=>x.document.includes('Fee'))!.status).toBe('outstanding'); });
+  it('normalise is case/space insensitive', ()=>{ expect(normalizeReference(' psp-1 ')).toBe('PSP1'); expect(referenceSimilarity('PSP-1','PSP-1')).toBe(1); });
+  it('parseAmountMinor rejects bad input', ()=>{ expect(parseAmountMinor('abc')).toBeNull(); expect(parseAmountMinor('10.00')).toBe(1000); expect(parseDateStrict('2026-02-30')).toBeNull(); });
+  it('property: matching is deterministic', ()=>{ fc.assert(fc.property(fc.array(fc.record({reference:fc.string({minLength:1,maxLength:6}),amountMinor:fc.integer({min:1,max:100000}),paidOn:fc.constant('2026-12-01')}),{maxLength:5}), (ps)=>{ const a=matchRows(ps,[],cfg,'2026-12-11'); const b=matchRows(ps,[],cfg,'2026-12-11'); expect(a).toEqual(b); })); });
+  it('property: normalise is idempotent and amount parsing round-trips', ()=>{ fc.assert(fc.property(fc.integer({min:1,max:100000}), (n)=>{ expect(parseAmountMinor((n/100).toFixed(2))).toBe(n); expect(normalizeReference(normalizeReference('PSP-'+n))).toBe(normalizeReference('PSP-'+n)); })); });
+  it('property: similarity is symmetric and in [0,1]', ()=>{ fc.assert(fc.property(fc.string({minLength:1,maxLength:8}), fc.string({minLength:1,maxLength:8}), (a,b)=>{ const s=referenceSimilarity(a,b); expect(s).toBeGreaterThanOrEqual(0); expect(s).toBeLessThanOrEqual(1); expect(referenceSimilarity(a,b)).toBe(referenceSimilarity(b,a)); })); });
+});

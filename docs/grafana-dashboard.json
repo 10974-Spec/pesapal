@@ -1,0 +1,1 @@
+{ "title": "Payout Reconciler", "panels": [{ "title": "HTTP request duration", "type": "graph", "targets": [{ "expr": "histogram_quantile(0.95, http_request_duration_seconds)" }] }, { "title": "Job outcomes", "type": "stat", "targets": [{ "expr": "reconcile_job_outcomes_total" }] }] }
